@@ -1,7 +1,8 @@
 // expend: the app. a month starts on payday (when you add a salary) and runs until the next salary. two pages:
 //   1. the month: one big number (spent so far; tap it to add a spending) and, a third of its size, what's left to
 //      spend. tap the month (12/26) for the days.
-//   2. swipe across: spent by category (a pie), spendings (= to spend) and savings, and "add salary".
+//   2. swipe across: spent by category (a pie; tap a category for its spendings), spendings (= to spend) and
+//      savings. salaries are added from the menu.
 // "to spend" and savings are numbers you can change whenever (see "the two balances" below). all data lives in the
 // cloud (cloud.js)
 
@@ -30,7 +31,8 @@ const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 const dayNum = (s) => Number(s.slice(8, 10));
 // "14 nov", with the year when it isn't this year
 const fmtDay = (s) => `${dayNum(s)} ${MONTHS[Number(s.slice(5, 7)) - 1]}${s.slice(0, 4) !== today().slice(0, 4) ? ` ${s.slice(0, 4)}` : ""}`;
-const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s || "");
+// "11/27": month/day
+const md = (s) => `${s.slice(5, 7)}/${s.slice(8, 10)}`;
 // a month's name, "12/26": the calendar month most of it falls in (paid on 28 nov → it's december's money)
 const monthLabel = (p) => {
   const m = p.month || addDays(p.start_date, 14);
@@ -320,11 +322,15 @@ const catColour = (id) => {
   const pal = (THEMES[settings.theme] || THEMES.dark).scheme === "dark" ? PIE_DARK : PIE_LIGHT;
   return k > -1 && k < pal.length ? pal[k] : "var(--muted)";
 };
+// which slice a spending falls in: its category, or "" = other (uncategorized, or past eight)
+const sliceKey = (cid) => {
+  const k = cid ? data.categories.findIndex((c) => c.id === cid) : -1;
+  return k > -1 && k < PIE_DARK.length ? cid : "";
+};
 function pieSlices(exps) {
   const by = new Map();
   for (const e of exps) {
-    const k = e.category_id ? data.categories.findIndex((c) => c.id === e.category_id) : -1;
-    const key = k > -1 && k < PIE_DARK.length ? e.category_id : ""; // "" = other (uncategorized, or past eight)
+    const key = sliceKey(e.category_id);
     by.set(key, r2((by.get(key) || 0) + e.amount));
   }
   return [...by.entries()]
@@ -360,7 +366,7 @@ function renderSide() {
         .map(
           (s) => `<button class="lg-row${s.key === picked ? " on" : ""}${s.key ? "" : " other"}" data-key="${esc(s.key)}">
             <i style="background:${s.colour}"></i><span class="nm">${esc(s.name)}</span>
-            <span class="pct">${Math.round((s.v / info.total) * 100)}%</span><span>${esc(money(s.v))}</span></button>`
+            <span class="pct">${Math.round((s.v / info.total) * 100)}%</span><span>${esc(money(s.v))}</span></button>${s.key === picked ? catDrop(info.exps, s.key) : ""}`
         )
         .join("")
     : `<div class="none muted">nothing spent yet this month.</div>`;
@@ -371,6 +377,21 @@ function renderSide() {
   if (!editingInline("savings")) $("savings").textContent = money(savings);
   $("savings").classList.toggle("danger", savings < 0);
 }
+// under a tapped category: its spendings this month, newest first. one over several days shows once, with the part
+// of it that falls in this month
+function catDrop(exps, key) {
+  const by = new Map();
+  for (const s of exps) if (sliceKey(s.category_id) === key) by.set(s.e, (by.get(s.e) || 0) + s.amount);
+  const rows = [...by.entries()]
+    .sort((a, b) => (a[0].date !== b[0].date ? (a[0].date < b[0].date ? 1 : -1) : a[0].created_at < b[0].created_at ? 1 : -1))
+    .map(([e, v]) => {
+      const when = e.end_date ? `${md(e.date)} → ${md(e.end_date)}` : md(e.date);
+      const meta = [e.location, r2(v) !== e.amount ? `of ${money(e.amount)}` : ""].filter(Boolean).join(" · ");
+      return `<button class="ex" data-id="${esc(e.id)}"><span class="ex-name"><span class="ex-d">${esc(when)}</span>${esc(exLabel(e).main)}</span><span class="ex-val">${esc(money(v))}</span>${meta ? `<span class="ex-meta">${esc(meta)}</span>` : ""}</button>`;
+    })
+    .join("");
+  return `<div class="lg-drop">${rows}</div>`;
+}
 const pickSlice = (key) => {
   picked = picked === key ? null : key;
   renderSide();
@@ -380,6 +401,8 @@ $("pie").onclick = (e) => {
   if (c) pickSlice(c.dataset.key);
 };
 $("legend").onclick = (e) => {
+  const x = e.target.closest(".ex");
+  if (x) return openExpense(data.expenses.find((y) => y.id === x.dataset.id));
   const b = e.target.closest(".lg-row");
   if (b) pickSlice(b.dataset.key);
 };
@@ -468,7 +491,7 @@ function renderDays() {
       })
       .join("");
     html += `<div class="day${v ? "" : " zero"}${d === now ? " today" : ""}">
-      <div class="day-head"><span class="dn">${WEEKDAYS[weekday(d)]} ${dayNum(d)}</span><span class="lead"></span><span class="dv">${v ? esc(money(v)) : "–"}</span></div>
+      <div class="day-head"><span class="dn">${md(d)}</span><span class="lead"></span><span class="dv">${v ? esc(money(v)) : "–"}</span></div>
       ${rows ? `<div class="day-list">${rows}</div>` : ""}
     </div>`;
   }
@@ -489,29 +512,129 @@ $("dyNext").onclick = () => {
 $("dyClose").onclick = () => $("daysDialog").close();
 $("monthBtn").onclick = () => openDays(latest());
 
-// ── add / edit a spending: value, category, date, where ──
-let editing = null; // the spending being edited (null = a new one)
+// ── a spending ──
+// adding one: five steps, one at a time (like a salary): A: its name → calendar: the day, or the first and last of
+// several (tap one day, then another) → €: the value → label: the category → pin: where (optional).
+// changing one: the same five in one column, each changed in place. the day(s) and the category show what they are;
+// tap them for the calendar / the categories
+let editing = null; // the spending being changed (null = a new one)
 let pickedCat = null;
+const ex = { step: 0, month: "", from: null, to: null };
+const EX_LAST = 4;
+const exSteps = () => [...document.querySelectorAll("#expenseDialog .step")];
+
 function openExpense(e) {
   editing = e || null;
-  $("exTitle").textContent = e ? "edit spending" : "new spending";
-  $("exValue").value = e ? fixed2(e.amount) : "";
+  $("expenseForm").classList.toggle("edit", !!e);
   $("exName").value = e ? e.name : "";
-  $("exDate").value = e ? e.date : today();
-  showEnd(!!(e && e.end_date), e && e.end_date);
+  $("exValue").value = e ? fixed2(e.amount) : "";
   $("exLoc").value = e ? e.location : "";
+  $("exCur").textContent = curSymbol();
+  ex.from = e ? e.date : today();
+  ex.to = e && e.end_date ? e.end_date : null;
+  ex.month = ex.from.slice(0, 7);
   pickedCat = e ? e.category_id : null;
   $("exDelete").hidden = !e;
-  $("exMsg").textContent = "";
   $("exNewCat").hidden = true;
+  renderExCal();
   renderExCats();
+  if (e) {
+    $("exMsg").textContent = "";
+    for (const s of exSteps()) {
+      s.hidden = false;
+      s.classList.remove("open", "out");
+    }
+    $("exBackIc").setAttribute("href", "#i-exit");
+    $("exNextIc").setAttribute("href", "#i-check");
+    $("exNext").setAttribute("aria-label", "Save");
+  } else exStep(0, false);
   openDlg($("expenseDialog"));
-  if (!e) $("exValue").focus();
+  if (!e) $("exName").focus();
 }
+
+// adding: one step at a time, fading from one to the next
+let exTimer = null;
+function exStep(n, fade = true) {
+  ex.step = n;
+  $("exMsg").textContent = "";
+  $("exBackIc").setAttribute("href", n === 0 ? "#i-exit" : "#i-left");
+  $("exNextIc").setAttribute("href", n === EX_LAST ? "#i-check" : "#i-arrow");
+  $("exNext").setAttribute("aria-label", n === EX_LAST ? "Save" : "Next");
+  const steps = exSteps();
+  const show = () => {
+    for (const s of steps) {
+      s.hidden = Number(s.dataset.step) !== n;
+      s.classList.remove("out");
+    }
+    const focus = { 0: "exName", 2: "exValue", 4: "exLoc" }[n];
+    if (focus) $(focus).focus();
+  };
+  clearTimeout(exTimer);
+  const current = steps.find((s) => !s.hidden);
+  if (!fade || !current || !FADE) return show();
+  current.classList.add("out");
+  exTimer = setTimeout(show, FADE);
+}
+
+// changing: tap the day(s) or the category to open (or close) its picker
+$("exDateShow").onclick = () => $("exDateShow").closest(".step").classList.toggle("open");
+$("exCatShow").onclick = () => $("exCatShow").closest(".step").classList.toggle("open");
+
+// the calendar: a whole month, monday first. tap a day: that day. tap a later one: from the first to it. tap again:
+// start over from that day
+function renderExCal() {
+  const ym = ex.month;
+  $("exMonth").textContent = `${ym.slice(5, 7)}/${ym.slice(2, 4)}`;
+  $("exWk").innerHTML = WEEKDAYS.map((w) => `<span>${w[0]}</span>`).join("");
+  const f = firstOf(ym);
+  const lastOfMonth = addDays(firstOf(addMonths(ym, 1)), -1);
+  const a = addDays(f, -weekday(f));
+  const b = addDays(lastOfMonth, 6 - weekday(lastOfMonth));
+  const first = data.periods.length ? data.periods[0].start_date : "";
+  const now = today();
+  const to = ex.to || ex.from;
+  let html = "";
+  for (let d = a; d <= b; d = addDays(d, 1)) {
+    const cls = [
+      (d === ex.from || d === ex.to) && "on",
+      ex.to && d > ex.from && d < ex.to && "in",
+      d === now && "today",
+      d.slice(0, 7) !== ym && "before",
+    ].filter(Boolean).join(" ");
+    html += `<button type="button" class="${cls}" data-day="${d}" ${d < first ? "disabled" : ""} aria-label="${esc(fmtDay(d))}"><span class="dn">${dayNum(d)}</span></button>`;
+  }
+  $("exCal").innerHTML = html;
+  const n = ex.from ? daysBetween(ex.from, to) + 1 : 0;
+  $("exDateHint").textContent = !ex.from ? "tap a day, or two for several." : n > 1 ? `${fmtDay(ex.from)} → ${fmtDay(to)} · ${n} days` : `${fmtDay(ex.from)} · tap another day for several`;
+  $("exDateShow").textContent = !ex.from ? "–" : n > 1 ? `${md(ex.from)} → ${md(to)}` : md(ex.from);
+}
+$("exCal").onclick = (e) => {
+  const b = e.target.closest("button[data-day]");
+  if (!b || b.disabled) return;
+  const d = b.dataset.day;
+  if (!ex.from || ex.to || d < ex.from) {
+    ex.from = d;
+    ex.to = null;
+  } else if (d > ex.from) ex.to = d;
+  $("exMsg").textContent = "";
+  renderExCal();
+};
+$("exPrevM").onclick = () => {
+  ex.month = addMonths(ex.month, -1);
+  renderExCal();
+};
+$("exNextM").onclick = () => {
+  ex.month = addMonths(ex.month, 1);
+  renderExCal();
+};
+
+// the categories, and + for a new one
 function renderExCats() {
   $("exCats").innerHTML =
     data.categories.map((c) => `<button type="button" class="chip${c.id === pickedCat ? " on" : ""}" data-id="${esc(c.id)}">${esc(c.name)}</button>`).join("") +
     `<button type="button" class="chip add" data-new="1" aria-label="New category"><svg class="ic"><use href="#i-plus" /></svg></button>`;
+  const c = pickedCat && catById(pickedCat);
+  $("exCatShow").textContent = c ? c.name : "–";
 }
 $("exCats").onclick = (e) => {
   const b = e.target.closest(".chip");
@@ -522,7 +645,8 @@ $("exCats").onclick = (e) => {
     $("exNewCatName").focus();
     return;
   }
-  pickedCat = pickedCat === b.dataset.id ? null : b.dataset.id;
+  pickedCat = b.dataset.id;
+  $("exMsg").textContent = "";
   renderExCats();
 };
 async function addCategory(name) {
@@ -552,42 +676,43 @@ $("exNewCatName").addEventListener("keydown", (e) => {
     newCatFromExpense();
   }
 });
-// over several days: the ↔ button shows a second date (until), and hides it again
-function showEnd(on, value) {
-  $("exEnd").hidden = !on;
-  $("exRange").classList.toggle("on", on);
-  $("exRange").setAttribute("aria-label", on ? "Just one day" : "Over several days");
-  $("exEnd").value = on ? value || (isDate($("exDate").value) ? addDays($("exDate").value, 1) : "") : "";
-}
-$("exValue").addEventListener("keydown", (e) => {
-  if (e.key === "Enter") {
-    e.preventDefault();
-    $("exName").focus();
+
+// what's wrong with a step ("" = nothing)
+const clean = (s) => s.trim().replace(/\s+/g, " ");
+function checkStep(k) {
+  if (k === 0 && !clean($("exName").value)) return "give it a name.";
+  if (k === 1) {
+    if (!ex.from) return "tap the day.";
+    if (!periodFor(ex.from)) return `that's before your first salary (${fmtDay(data.periods[0].start_date)}).`;
+    if (ex.to && daysBetween(ex.from, ex.to) > 92) return "three months at most.";
   }
-});
-$("exRange").onclick = () => showEnd($("exEnd").hidden);
-$("exDate").addEventListener("change", () => {
-  if (!$("exEnd").hidden && $("exEnd").value && $("exEnd").value < $("exDate").value) $("exEnd").value = $("exDate").value;
-});
+  if (k === 2 && !(parseAmount($("exValue").value) > 0)) return "the value should be a number above 0.";
+  if (k === 3 && !(pickedCat && catById(pickedCat))) return "pick a category.";
+  return "";
+}
 
 $("expenseForm").onsubmit = async (ev) => {
   ev.preventDefault();
   if (busy) return;
-  const amount = parseAmount($("exValue").value);
-  const date = $("exDate").value;
-  const until = $("exEnd").hidden ? "" : $("exEnd").value;
-  const location = $("exLoc").value.trim().replace(/\s+/g, " ");
   const msg = (t) => ($("exMsg").textContent = t);
-  const name = $("exName").value.trim().replace(/\s+/g, " ");
-  if (!(amount > 0)) return msg("the value should be a number above 0.");
-  if (!name) return msg("give it a name.");
-  if (!isDate(date)) return msg("pick a date.");
-  if (!periodFor(date)) return msg(`that's before your first salary (${fmtDay(data.periods[0].start_date)}).`);
-  if (until && !isDate(until)) return msg("pick the last day.");
-  if (until && until < date) return msg("the last day can't be before the first.");
-  if (until && daysBetween(date, until) > 92) return msg("three months at most.");
-  const end_date = until && until !== date ? until : null;
-  const row = { name, amount, date, end_date, category_id: pickedCat && catById(pickedCat) ? pickedCat : null, location: location || null };
+  // adding: on to the next step
+  if (!editing && ex.step < EX_LAST) {
+    const bad = checkStep(ex.step);
+    return bad ? msg(bad) : exStep(ex.step + 1);
+  }
+  for (let k = 0; k <= EX_LAST; k++) {
+    const bad = checkStep(k);
+    if (bad) return msg(bad);
+  }
+  const amount = parseAmount($("exValue").value);
+  const row = {
+    name: clean($("exName").value),
+    amount,
+    date: ex.from,
+    end_date: ex.to && ex.to !== ex.from ? ex.to : null,
+    category_id: pickedCat,
+    location: clean($("exLoc").value) || null,
+  };
   busy = true;
   msg("saving…");
   try {
@@ -600,11 +725,12 @@ $("expenseForm").onsubmit = async (ev) => {
     toast(editing ? "saved." : `${money(amount)} spent.`);
     render();
   } catch (e) {
-    msg(/end_date/.test(e.message) ? "run the latest supabase/schema.sql first (see README)." : errText(e));
+    msg(/end_date/.test(e.message) ? "run the latest supabase/schema.sql first." : errText(e));
   } finally {
     busy = false;
   }
 };
+$("exBack").onclick = () => (editing || ex.step === 0 ? $("expenseDialog").close() : exStep(ex.step - 1));
 $("exDelete").onclick = () => {
   const e = editing;
   ask(`delete <b>${esc(exLabel(e).main)}</b> (${esc(money(e.amount))})?`, async () => {
@@ -619,7 +745,6 @@ $("exDelete").onclick = () => {
     }
   });
 };
-$("exClose").onclick = () => $("expenseDialog").close();
 $("spentBtn").onclick = () => openExpense(null);
 
 // ── a salary, in three steps, each just an icon: wallet: the salary → piggy bank: the % of it saved (starts from the
@@ -773,7 +898,6 @@ $("monthForm").onsubmit = async (ev) => {
   }
 };
 $("firstStart").onclick = () => openMonth();
-$("addSalary").onclick = () => openMonth();
 
 // ── all salaries (from the menu): newest first, each a date and a value. a salary can't be changed once it's in,
 // only looked at (salary · put aside · to spend) and deleted ──

@@ -12,7 +12,7 @@
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23141414'/%3E%3Cpath d='M8 16h16' stroke='%23e0644f' stroke-width='4' stroke-linecap='square'/%3E%3C/svg%3E" />
     <link rel="apple-touch-icon" href="icon-180.png" />
     <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="stylesheet" href="style.css?v=11" />
+    <link rel="stylesheet" href="style.css?v=12" />
     <script>
       // colour themes (same palettes as the stats app). applied before the page draws, so there's no flash:
       // the last theme used is remembered on the device, the real setting comes down from the cloud with your data
@@ -60,7 +60,6 @@
       <symbol id="i-piggy" viewBox="0 0 24 24"><path d="M19.5 11c0-3.3-3.3-6-7.5-6S4.5 7.7 4.5 11c0 2 1.2 3.8 3 4.9V19h2.7l.5-1.5c.4.1.9.1 1.3.1s.9 0 1.3-.1l.5 1.5h2.7v-3.1c.9-.6 1.6-1.3 2.1-2.2h1.4V11Z" /><path d="M4.5 11C3 11 2.5 10 2.5 9M10 5.3 8.8 3.5H13" /><path d="M16 9.5h.01" stroke-width="3" /></symbol>
       <!-- a salary: a folding wallet with an arrow coming in from the left, through a gap in its edge -->
       <symbol id="i-salary" viewBox="0 0 24 24"><path d="M5 11V7.5h15a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V17M5 7.5l12-4v4" /><path d="M18 14h.01" stroke-width="3" /><path d="M1.5 14H12M8.5 10.5 12 14l-3.5 3.5" /></symbol>
-      <symbol id="i-range" viewBox="0 0 24 24"><path d="M3 6v12M21 6v12M7 12h10M10 9l-3 3 3 3M14 9l3 3-3 3" /></symbol>
       <symbol id="i-colour" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" /></symbol>
     </svg>
 
@@ -97,7 +96,7 @@
         </div>
       </section>
 
-      <!-- page 2: by category, salary, savings -->
+      <!-- page 2: by category (tap one for its spendings), spendings, savings -->
       <section class="pg">
         <div class="pg-in side">
           <div class="month-btn static" id="month2"></div>
@@ -110,7 +109,6 @@
             <div class="pair"><span class="label">spendings</span><span class="editable" id="spendings" role="button" tabindex="0" aria-label="Spendings (left to spend): tap to change"></span></div>
             <div class="pair"><span class="label">savings</span><span class="editable" id="savings" role="button" tabindex="0" aria-label="Savings: tap to change"></span></div>
           </div>
-          <button class="big-btn" id="addSalary"><svg class="ic"><use href="#i-salary" /></svg><span>add salary</span></button>
         </div>
       </section>
     </main>
@@ -119,29 +117,58 @@
     <button class="corner" id="menuBtn" aria-label="Menu" hidden><svg class="ic"><use href="#i-menu" /></svg></button>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-    <!-- add / edit a spending: value, category, date, where -->
+    <!-- a spending. adding one: five steps, one at a time, like a salary (A: name → calendar: day(s) → €: value →
+         label: category → pin: where, optional). changing one (class "edit"): all five in one column, each changed
+         right there; the day(s) and the category open their picker when tapped -->
     <dialog id="expenseDialog" class="page">
-      <form class="form" id="expenseForm" novalidate>
-        <div class="title" id="exTitle">new spending</div>
-        <input class="bigbox value" id="exValue" inputmode="decimal" placeholder="0.00" autocomplete="off" enterkeyhint="next" aria-label="Value" />
-        <input class="bigbox" id="exName" maxlength="80" placeholder="name" autocomplete="off" enterkeyhint="done" aria-label="Name" />
-        <div class="chips" id="exCats"></div>
-        <div class="newcat" id="exNewCat" hidden>
-          <input id="exNewCatName" maxlength="40" placeholder="new category" autocomplete="off" enterkeyhint="done" aria-label="New category name" />
-          <button type="button" id="exNewCatOk" aria-label="Add category"><svg class="ic"><use href="#i-check" /></svg></button>
+      <form class="form stepper" id="expenseForm" novalidate>
+        <!-- 1: the name -->
+        <div class="step" data-step="0">
+          <b class="glyph step-ic" aria-hidden="true">A</b>
+          <input class="bigbox" id="exName" maxlength="80" placeholder="name" autocomplete="off" enterkeyhint="next" aria-label="Name" />
         </div>
-        <!-- the day; or, with ↔, the first and last of several days (a weekend away) -->
-        <div class="dates">
-          <input class="datebox" id="exDate" type="date" aria-label="Date" />
-          <button type="button" class="range-btn" id="exRange" aria-label="Over several days"><svg class="ic"><use href="#i-range" /></svg></button>
-          <input class="datebox" id="exEnd" type="date" aria-label="Last day" hidden />
+        <!-- 2: the day, or (tap a second day) the first and last of several -->
+        <div class="step" data-step="1">
+          <svg class="ic step-ic" aria-hidden="true"><use href="#i-cal" /></svg>
+          <button type="button" class="bigbox show" id="exDateShow" aria-label="Change the date"></button>
+          <div class="picker">
+            <div class="top">
+              <button type="button" class="nav" id="exPrevM" aria-label="Previous month"><svg class="ic"><use href="#i-left" /></svg></button>
+              <div class="range" id="exMonth"></div>
+              <button type="button" class="nav" id="exNextM" aria-label="Next month"><svg class="ic"><use href="#i-right" /></svg></button>
+            </div>
+            <div class="mcal wk" id="exWk"></div>
+            <div class="mcal" id="exCal"></div>
+            <div class="small muted" id="exDateHint"></div>
+          </div>
         </div>
-        <label class="field"><input id="exLoc" maxlength="120" placeholder=" " autocomplete="off" enterkeyhint="done" aria-label="Location" /><span class="ph" aria-hidden="true"><svg class="ic"><use href="#i-pin" /></svg><span class="small">where (optional)</span></span></label>
+        <!-- 3: the value -->
+        <div class="step" data-step="2">
+          <b class="glyph step-ic" id="exCur" aria-hidden="true"></b>
+          <input class="bigbox value" id="exValue" inputmode="decimal" placeholder="0.00" autocomplete="off" enterkeyhint="next" aria-label="Value" />
+        </div>
+        <!-- 4: the category -->
+        <div class="step" data-step="3">
+          <svg class="ic step-ic" aria-hidden="true"><use href="#i-tag" /></svg>
+          <button type="button" class="bigbox show" id="exCatShow" aria-label="Change the category"></button>
+          <div class="picker">
+            <div class="chips" id="exCats"></div>
+            <div class="newcat" id="exNewCat" hidden>
+              <input id="exNewCatName" maxlength="40" placeholder="new category" autocomplete="off" enterkeyhint="done" aria-label="New category name" />
+              <button type="button" id="exNewCatOk" aria-label="Add category"><svg class="ic"><use href="#i-check" /></svg></button>
+            </div>
+          </div>
+        </div>
+        <!-- 5: where (optional) -->
+        <div class="step" data-step="4">
+          <svg class="ic step-ic" aria-hidden="true"><use href="#i-pin" /></svg>
+          <input class="bigbox" id="exLoc" maxlength="120" placeholder="optional" autocomplete="off" enterkeyhint="done" aria-label="Location (optional)" />
+        </div>
         <div class="msg" id="exMsg"></div>
         <div class="icons">
-          <button type="submit" aria-label="Save"><svg class="ic"><use href="#i-check" /></svg></button>
+          <button type="button" class="muted" id="exBack" aria-label="Back"><svg class="ic"><use id="exBackIc" href="#i-exit" /></svg></button>
           <button type="button" class="danger" id="exDelete" aria-label="Delete" hidden><svg class="ic"><use href="#i-trash" /></svg></button>
-          <button type="button" class="muted" id="exClose" aria-label="Back"><svg class="ic"><use href="#i-exit" /></svg></button>
+          <button type="submit" id="exNext" aria-label="Next"><svg class="ic"><use id="exNextIc" href="#i-arrow" /></svg></button>
         </div>
       </form>
     </dialog>
@@ -273,6 +300,6 @@
     </dialog>
 
     <script src="cloud.js?v=9"></script>
-    <script src="app.js?v=11"></script>
+    <script src="app.js?v=12"></script>
   </body>
 </html>

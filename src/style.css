@@ -176,8 +176,6 @@ input.inline {
 .side .sub .editable { padding: 2px 0; }
 .pair { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 1.15rem; }
 .pair .danger { color: var(--danger); }
-.side .big-btn .ic { width: 36px; height: 36px; }
-.side .big-btn span { font-size: 0.8rem; font-weight: normal; color: var(--muted); }
 
 /* the days of a month (a page of its own): each day, a bar (green at or below the month's daily average, red above),
    what was spent, and that day's spendings under it */
@@ -193,7 +191,7 @@ dialog.page > .days-pg { width: min(100%, 420px); }
 .day-head .lead { flex: 1; min-width: 12px; border-bottom: 1px dashed var(--muted); opacity: 0.6; transform: translateY(-0.3em); }
 .day.zero .lead { opacity: 0.25; }
 .day > .day-list { padding-left: 1.2em; }
-.day .dn { font-size: 0.8rem; font-weight: normal; color: var(--muted); white-space: nowrap; }
+.day .dn { font-size: 0.8rem; font-weight: normal; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .day.today .dn { color: var(--fg); font-weight: bold; }
 .day-list { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .day .dv { font-weight: bold; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -348,7 +346,7 @@ dialog.menu-dlg[open] { display: flex; flex-direction: column; align-items: cent
 .ask-head .ic { width: 30px; height: 30px; }
 
 /* adding a salary: wallet (the salary) → piggy bank (% saved) → calendar (month and day) */
-.salary { gap: 18px; }
+.salary, .stepper { gap: 18px; }
 /* one step at a time: its icon, then its value, centred. fades out, the next fades in */
 .step { display: flex; flex-direction: column; align-items: stretch; gap: 18px; animation: step-in 0.22s ease both; transition: opacity 0.16s ease; }
 .step.out { opacity: 0; }
@@ -377,9 +375,31 @@ dialog.menu-dlg[open] { display: flex; flex-direction: column; align-items: cent
 .pct-field input { width: 3.2ch; font-size: 1.5rem; font-weight: bold; text-align: right; background: transparent; border: 0; border-radius: 0; outline: none; }
 .pct-field span { color: var(--muted); }
 
-/* a spending's day, or its first ↔ last day */
-.dates { display: flex; align-items: center; gap: 6px; }
-.dates .datebox { flex: 1; min-width: 0; }
-.range-btn { flex: none; width: 40px; height: 44px; display: grid; place-items: center; color: var(--muted); }
-.range-btn.on { color: var(--fg); }
-.range-btn .ic { width: 22px; height: 22px; }
+/* a letter or the currency symbol (A, €), standing in for a step's icon */
+.glyph { display: inline-grid; place-items: center; font-weight: bold; line-height: 1; }
+.glyph.step-ic { font-size: 40px; }
+
+/* a spending's calendar: a whole month, monday first; the first and last of several days filled, the ones between shaded */
+.mcal.wk span { font-size: 0.7rem; font-weight: normal; color: var(--muted); padding-bottom: 2px; }
+.mcal button.in { background: var(--card); }
+.mcal button.on.before { color: var(--bg); }
+#exDateHint { min-height: 1.2em; margin-top: 8px; }
+.picker { display: flex; flex-direction: column; gap: 10px; }
+
+/* adding a spending, step by step: no "show" lines, each step's picker is out */
+.stepper:not(.edit) .show { display: none; }
+/* changing one: all five in one column, centred, each value the same size, icons small above them.
+   the day(s) and the category show as text; tap one to open its picker under it */
+.stepper.edit { gap: 14px; }
+.stepper.edit .step { gap: 2px; animation: none; }
+.stepper.edit .step-ic { width: 22px; height: 22px; color: var(--muted); }
+.stepper.edit .glyph.step-ic { font-size: 20px; }
+.stepper.edit .bigbox, .stepper.edit .bigbox.value { font-size: 1.4rem; padding: 6px 0; }
+.stepper.edit .step:not(.open) .picker { display: none; }
+.stepper.edit .step.open .picker { padding: 6px 0 10px; }
+.show { font-variant-numeric: tabular-nums; }
+.show:active { opacity: 0.6; }
+
+/* under a tapped category: its spendings this month */
+.lg-drop { display: flex; flex-direction: column; gap: 8px; padding: 10px 4px 12px 26px; border-bottom: 1px solid var(--card); }
+.ex-d { color: var(--muted); font-weight: normal; margin-right: 10px; font-variant-numeric: tabular-nums; }
