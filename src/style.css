@@ -187,11 +187,16 @@ dialog.page > .days-pg { width: min(100%, 420px); }
 .top .nav { width: 40px; height: 40px; display: grid; place-items: center; color: var(--muted); }
 .top .range { flex: 1; font-size: 1.1rem; letter-spacing: 0.06em; font-variant-numeric: tabular-nums; }
 #dyList { display: flex; flex-direction: column; margin: 8px 0 4px; text-align: left; }
-.day { display: grid; grid-template-columns: 4.5em 1fr; align-items: baseline; gap: 10px; border-bottom: 1px solid var(--card); padding: 8px 0; }
+.day { display: flex; flex-direction: column; gap: 6px; border-bottom: 1px solid var(--card); padding: 8px 0; }
+/* a day's head: the date, a dashed line across, and what went out that day */
+.day-head { display: flex; align-items: baseline; gap: 8px; }
+.day-head .lead { flex: 1; min-width: 12px; border-bottom: 1px dashed var(--muted); opacity: 0.6; transform: translateY(-0.3em); }
+.day.zero .lead { opacity: 0.25; }
+.day > .day-list { padding-left: 1.2em; }
 .day .dn { font-size: 0.8rem; font-weight: normal; color: var(--muted); white-space: nowrap; }
 .day.today .dn { color: var(--fg); font-weight: bold; }
 .day-list { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.day .dv { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.day .dv { font-weight: bold; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .day.zero .dv { color: var(--muted); font-weight: normal; }
 /* a spending: name and amount on one line, details (grey, one line, cut short if long) under the name */
 .ex { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: baseline; text-align: left; font-size: 0.9rem; font-weight: normal; font-variant-numeric: tabular-nums; }

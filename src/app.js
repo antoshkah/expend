@@ -468,8 +468,8 @@ function renderDays() {
       })
       .join("");
     html += `<div class="day${v ? "" : " zero"}${d === now ? " today" : ""}">
-      <span class="dn">${WEEKDAYS[weekday(d)]} ${dayNum(d)}</span>
-      <div class="day-list">${list.length > 1 ? `<div class="dv">${esc(money(v))}</div>` : ""}${rows || `<div class="dv">–</div>`}</div>
+      <div class="day-head"><span class="dn">${WEEKDAYS[weekday(d)]} ${dayNum(d)}</span><span class="lead"></span><span class="dv">${v ? esc(money(v)) : "–"}</span></div>
+      ${rows ? `<div class="day-list">${rows}</div>` : ""}
     </div>`;
   }
   $("dyList").innerHTML = html || `<div class="none muted">no days yet.</div>`;
