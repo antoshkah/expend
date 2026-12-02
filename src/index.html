@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>expend</title>
+    <meta name="theme-color" content="#141414" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <meta name="apple-mobile-web-app-title" content="expend" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23141414'/%3E%3Cpath d='M8 16h16' stroke='%23e0644f' stroke-width='4' stroke-linecap='square'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="style.css?v=11" />
+    <script>
+      // colour themes (same palettes as the stats app). applied before the page draws, so there's no flash:
+      // the last theme used is remembered on the device, the real setting comes down from the cloud with your data
+      const THEMES = {
+        dark:   { bg: "#141414", fg: "#ece7df", muted: "#8a857d", card: "#1f1f1f", line: "#333333", scheme: "dark" },
+        light:  { bg: "#f2efe9", fg: "#1a1a1a", muted: "#8a857d", card: "#e6e2da", line: "#cfcac1", scheme: "light" },
+        paper:  { bg: "#efe4cf", fg: "#3a2c1e", muted: "#9a8770", card: "#e3d5bb", line: "#cdbb9c", scheme: "light" },
+        navy:   { bg: "#0f1626", fg: "#e6ecf5", muted: "#7c8aa3", card: "#18223a", line: "#2a3654", scheme: "dark" },
+        forest: { bg: "#121a14", fg: "#e3ecd9", muted: "#7f8f7a", card: "#1b261d", line: "#2d3b2f", scheme: "dark" },
+      };
+      function applyTheme(name) {
+        const t = THEMES[name] || THEMES.dark;
+        const s = document.documentElement.style;
+        for (const k of ["bg", "fg", "muted", "card", "line"]) s.setProperty(`--${k}`, t[k]);
+        s.colorScheme = t.scheme;
+        document.querySelector('meta[name="theme-color"]').content = t.bg;
+        try { localStorage.setItem("expend.theme", name); } catch {}
+      }
+      try { applyTheme(localStorage.getItem("expend.theme") || "dark"); } catch { applyTheme("dark"); }
+    </script>
+  </head>
+  <body>
+    <!-- icons, used via <use href="#..."> -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" stroke-linecap="square" /></symbol>
+      <symbol id="i-exit" viewBox="0 0 24 24"><path d="M10 3H3v18h7M15 7l5 5-5 5M20 12H9" stroke-linejoin="miter" stroke-linecap="square" /></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke-linecap="square" stroke-linejoin="miter" /></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" /></symbol>
+      <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></symbol>
+      <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="square" /></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></symbol>
+      <symbol id="i-up" viewBox="0 0 24 24"><path d="M7 10v12M15 5.88L14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z" /></symbol>
+      <symbol id="i-down" viewBox="0 0 24 24"><path d="M17 14V2M9 18.12L10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z" /></symbol>
+      <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3.5L2.5 20h19Z" /><path d="M12 10v4.5M12 17.5v.01" /></symbol>
+      <!-- a calendar page, with a + (add a salary: a new month) or days (this month) -->
+      <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="1.5" /><path d="M3 10h18M8 3v4M16 3v4M7 14h2M11 14h2M15 14h2M7 17.5h2M11 17.5h2" /></symbol>
+      <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 3h8l10 10-8 8L3 11Z" /><circle cx="7.5" cy="7.5" r="1.5" /></symbol>
+      <symbol id="i-cloud-off" viewBox="0 0 24 24"><path d="M7 18h10.5a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.3 9.1 4.5 4.5 0 0 0 7 18Z" /><path d="M4 4l16 16" style="stroke: var(--danger)" /></symbol>
+      <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1.5" /><path d="M3.5 6.5 12 13l8.5-6.5" /></symbol>
+      <symbol id="i-key" viewBox="0 0 24 24"><circle cx="6" cy="12" r="4" /><path d="M10 12h11.5M17.5 12v3.5M21 12v2.5" /></symbol>
+      <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4" /></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M3 12h17M14 6l6 6-6 6" /></symbol>
+      <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.5" /></symbol>
+      <symbol id="i-piggy" viewBox="0 0 24 24"><path d="M19.5 11c0-3.3-3.3-6-7.5-6S4.5 7.7 4.5 11c0 2 1.2 3.8 3 4.9V19h2.7l.5-1.5c.4.1.9.1 1.3.1s.9 0 1.3-.1l.5 1.5h2.7v-3.1c.9-.6 1.6-1.3 2.1-2.2h1.4V11Z" /><path d="M4.5 11C3 11 2.5 10 2.5 9M10 5.3 8.8 3.5H13" /><path d="M16 9.5h.01" stroke-width="3" /></symbol>
+      <!-- a salary: a folding wallet with an arrow coming in from the left, through a gap in its edge -->
+      <symbol id="i-salary" viewBox="0 0 24 24"><path d="M5 11V7.5h15a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V17M5 7.5l12-4v4" /><path d="M18 14h.01" stroke-width="3" /><path d="M1.5 14H12M8.5 10.5 12 14l-3.5 3.5" /></symbol>
+      <symbol id="i-range" viewBox="0 0 24 24"><path d="M3 6v12M21 6v12M7 12h10M10 9l-3 3 3 3M14 9l3 3-3 3" /></symbol>
+      <symbol id="i-colour" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" /></symbol>
+    </svg>
+
+    <!-- logged out: the wordmark and the login (cloud.js) -->
+    <main class="login-screen" id="loginScreen" hidden>
+      <h1 class="wordmark"><span class="wm-minus">−</span>expend</h1>
+      <form class="login" id="loginForm" autocomplete="on">
+        <label class="field"><input id="loginEmail" type="email" autocomplete="username" placeholder=" " aria-label="Email" /><span class="ph" aria-hidden="true"><svg class="ic"><use href="#i-mail" /></svg></span></label>
+        <label class="field"><input id="loginPassword" type="password" autocomplete="current-password" placeholder=" " aria-label="Password" /><span class="ph" aria-hidden="true"><svg class="ic"><use href="#i-key" /></svg></span></label>
+        <label class="field" id="loginRepeatField" hidden><input id="loginRepeat" type="password" autocomplete="new-password" placeholder=" " aria-label="Repeat password" /><span class="ph" aria-hidden="true"><svg class="ic"><use href="#i-repeat" /></svg><svg class="ic"><use href="#i-key" /></svg></span></label>
+        <div class="icons"><button type="submit" id="loginGo" aria-label="Log in"><svg class="ic"><use href="#i-arrow" /></svg></button></div>
+        <div class="msg" id="loginMsg"></div>
+        <button type="button" class="link muted" id="loginMode">new?</button>
+      </form>
+    </main>
+
+    <!-- logged in, before the data is down: "loading…" / "no connection" -->
+    <div class="msg center" id="loadMsg" hidden></div>
+
+    <!-- logged in, no months yet -->
+    <main class="first" id="firstScreen" hidden>
+      <p class="muted">a month starts on the day you get paid.</p>
+      <button class="big-btn" id="firstStart"><svg class="ic"><use href="#i-salary" /></svg><span>add your salary</span></button>
+    </main>
+
+    <!-- the app: two pages side by side, swipe between them -->
+    <main class="pages" id="home" hidden>
+      <!-- page 1: the month, what went out (tap it to add a spending), what's left to spend -->
+      <section class="pg">
+        <div class="pg-in hero">
+          <button class="month-btn" id="monthBtn" aria-label="Spending per day"></button>
+          <button class="spent" id="spentBtn" aria-label="Add a spending"></button>
+          <div class="left"><span class="editable" id="left" role="button" tabindex="0" aria-label="To spend: tap to change"></span><span class="label">to spend</span></div>
+        </div>
+      </section>
+
+      <!-- page 2: by category, salary, savings -->
+      <section class="pg">
+        <div class="pg-in side">
+          <div class="month-btn static" id="month2"></div>
+          <div class="pie-wrap">
+            <svg id="pie" viewBox="0 0 200 200" role="img" aria-label="Spent by category"></svg>
+            <button class="pie-mid" id="pieMid"></button>
+          </div>
+          <div id="legend"></div>
+          <div class="sub">
+            <div class="pair"><span class="label">spendings</span><span class="editable" id="spendings" role="button" tabindex="0" aria-label="Spendings (left to spend): tap to change"></span></div>
+            <div class="pair"><span class="label">savings</span><span class="editable" id="savings" role="button" tabindex="0" aria-label="Savings: tap to change"></span></div>
+          </div>
+          <button class="big-btn" id="addSalary"><svg class="ic"><use href="#i-salary" /></svg><span>add salary</span></button>
+        </div>
+      </section>
+    </main>
+    <div class="dots" id="dots" hidden><button aria-label="Month"></button><button aria-label="Categories"></button></div>
+
+    <button class="corner" id="menuBtn" aria-label="Menu" hidden><svg class="ic"><use href="#i-menu" /></svg></button>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <!-- add / edit a spending: value, category, date, where -->
+    <dialog id="expenseDialog" class="page">
+      <form class="form" id="expenseForm" novalidate>
+        <div class="title" id="exTitle">new spending</div>
+        <input class="bigbox value" id="exValue" inputmode="decimal" placeholder="0.00" autocomplete="off" enterkeyhint="next" aria-label="Value" />
+        <input class="bigbox" id="exName" maxlength="80" placeholder="name" autocomplete="off" enterkeyhint="done" aria-label="Name" />
+        <div class="chips" id="exCats"></div>
+        <div class="newcat" id="exNewCat" hidden>
+          <input id="exNewCatName" maxlength="40" placeholder="new category" autocomplete="off" enterkeyhint="done" aria-label="New category name" />
+          <button type="button" id="exNewCatOk" aria-label="Add category"><svg class="ic"><use href="#i-check" /></svg></button>
+        </div>
+        <!-- the day; or, with ↔, the first and last of several days (a weekend away) -->
+        <div class="dates">
+          <input class="datebox" id="exDate" type="date" aria-label="Date" />
+          <button type="button" class="range-btn" id="exRange" aria-label="Over several days"><svg class="ic"><use href="#i-range" /></svg></button>
+          <input class="datebox" id="exEnd" type="date" aria-label="Last day" hidden />
+        </div>
+        <label class="field"><input id="exLoc" maxlength="120" placeholder=" " autocomplete="off" enterkeyhint="done" aria-label="Location" /><span class="ph" aria-hidden="true"><svg class="ic"><use href="#i-pin" /></svg><span class="small">where (optional)</span></span></label>
+        <div class="msg" id="exMsg"></div>
+        <div class="icons">
+          <button type="submit" aria-label="Save"><svg class="ic"><use href="#i-check" /></svg></button>
+          <button type="button" class="danger" id="exDelete" aria-label="Delete" hidden><svg class="ic"><use href="#i-trash" /></svg></button>
+          <button type="button" class="muted" id="exClose" aria-label="Back"><svg class="ic"><use href="#i-exit" /></svg></button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- the month, day by day -->
+    <dialog id="daysDialog" class="page">
+      <div class="days-pg">
+        <header class="top">
+          <button class="nav" id="dyPrev" aria-label="Previous month"><svg class="ic"><use href="#i-left" /></svg></button>
+          <div class="range" id="dyMonth"></div>
+          <button class="nav" id="dyNext" aria-label="Next month"><svg class="ic"><use href="#i-right" /></svg></button>
+        </header>
+        <div class="small muted" id="dyTotal"></div>
+        <div id="dyList"></div>
+        <div class="icons"><button class="muted" id="dyClose" aria-label="Back"><svg class="ic"><use href="#i-exit" /></svg></button></div>
+      </div>
+    </dialog>
+
+    <!-- add a salary (starts a new month) / change one: three steps, one at a time, fading from one to the next.
+         each is just its icon and its value -->
+    <dialog id="monthDialog" class="page">
+      <form class="form salary" id="monthForm" novalidate>
+        <!-- 1: the salary -->
+        <div class="step" data-step="0">
+          <svg class="ic step-ic" aria-hidden="true"><use href="#i-salary" /></svg>
+          <input class="bigbox value" id="moIncome" inputmode="decimal" placeholder="0.00" autocomplete="off" enterkeyhint="next" aria-label="Salary" />
+        </div>
+        <!-- 2: the % of it saved (an invisible % on the left keeps the number in the middle) -->
+        <div class="step" data-step="1">
+          <svg class="ic step-ic" aria-hidden="true"><use href="#i-piggy" /></svg>
+          <label class="pct-big"><span class="ghost" aria-hidden="true">%</span><input id="moPct" inputmode="decimal" maxlength="5" placeholder="0" autocomplete="off" enterkeyhint="next" aria-label="Percent saved" /><span>%</span></label>
+          <div class="split-line" id="moSplit"></div>
+        </div>
+        <!-- 3: which month it's for, and the day it came in -->
+        <div class="step" data-step="2">
+          <svg class="ic step-ic" aria-hidden="true"><use href="#i-cal" /></svg>
+          <div class="top">
+            <button type="button" class="nav" id="moPrevM" aria-label="Previous month"><svg class="ic"><use href="#i-left" /></svg></button>
+            <div class="range" id="moMonth"></div>
+            <button type="button" class="nav" id="moNextM" aria-label="Next month"><svg class="ic"><use href="#i-right" /></svg></button>
+          </div>
+          <div class="mcal" id="moCal"></div>
+        </div>
+        <div class="msg" id="moMsg"></div>
+        <div class="icons">
+          <button type="button" class="muted" id="moBack" aria-label="Back"><svg class="ic"><use id="moBackIc" href="#i-exit" /></svg></button>
+          <button type="submit" id="moNext" aria-label="Next"><svg class="ic"><use id="moNextIc" href="#i-arrow" /></svg></button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- every salary, newest first -->
+    <dialog id="salariesDialog" class="page">
+      <div class="form">
+        <div class="title" aria-label="Salaries"><svg class="ic"><use href="#i-salary" /></svg></div>
+        <div id="salList"></div>
+        <div class="icons">
+          <button id="salAdd" aria-label="Add salary"><svg class="ic"><use href="#i-salary" /></svg></button>
+          <button class="muted" id="salClose" aria-label="Back"><svg class="ic"><use href="#i-exit" /></svg></button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- one salary: when it came in, the salary, the part put aside, the part to spend. it can only be deleted -->
+    <dialog id="salViewDialog" class="page">
+      <div class="form sal-view">
+        <div class="title" id="svDate"></div>
+        <div class="sv-grid">
+        <div class="sv-row"><svg class="ic" aria-label="Salary"><use href="#i-salary" /></svg><span id="svIncome"></span></div>
+        <div class="sv-row"><svg class="ic" aria-label="Put aside"><use href="#i-piggy" /></svg><span id="svSaved"></span></div>
+        <div class="sv-row"><b class="cur" id="svCur" aria-label="To spend"></b><span id="svSpend"></span></div>
+        </div>
+        <div class="msg" id="svMsg"></div>
+        <div class="icons">
+          <button class="danger" id="svDelete" aria-label="Delete salary"><svg class="ic"><use href="#i-trash" /></svg></button>
+          <button class="muted" id="svClose" aria-label="Back"><svg class="ic"><use href="#i-exit" /></svg></button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- categories: rename (edit the name), delete, add -->
+    <dialog id="catsDialog" class="page">
+      <div class="form">
+        <div class="title">categories</div>
+        <div class="cat-edit" id="catList"></div>
+        <form class="newcat" id="catAddForm">
+          <input id="catAddName" maxlength="40" placeholder="new category" autocomplete="off" enterkeyhint="done" aria-label="New category name" />
+          <button type="submit" aria-label="Add category"><svg class="ic"><use href="#i-plus" /></svg></button>
+        </form>
+        <div class="msg" id="catMsg"></div>
+        <div class="icons"><button class="muted" id="catsClose" aria-label="Back"><svg class="ic"><use href="#i-exit" /></svg></button></div>
+      </div>
+    </dialog>
+
+    <!-- the menu: the screen fades back, the icons drop down from the top -->
+    <dialog id="menuDialog" class="menu-dlg">
+      <button class="corner" id="menuClose" aria-label="Close menu"><svg class="ic"><use href="#i-x" /></svg></button>
+      <div class="menu">
+        <button id="mSalaries" style="--i: 0"><svg class="ic"><use href="#i-salary" /></svg><span>salaries</span></button>
+        <button id="mCats" style="--i: 1"><svg class="ic"><use href="#i-tag" /></svg><span>categories</span></button>
+        <button id="mSettings" style="--i: 2"><svg class="ic"><use href="#i-colour" /></svg><span>settings</span></button>
+        <button id="mLogout" style="--i: 3"><svg class="ic"><use href="#i-cloud-off" /></svg><span>log out</span></button>
+        <div class="msg muted small" id="mAccount" style="--i: 4"></div>
+      </div>
+    </dialog>
+
+    <!-- settings: colours and currency -->
+    <dialog id="settingsDialog" class="page">
+      <div class="form">
+        <div class="title">colours</div>
+        <div class="chips" id="themeList"></div>
+        <div class="title">currency</div>
+        <div class="chips" id="currencyList"></div>
+        <div class="title"><svg class="ic"><use href="#i-piggy" /></svg></div>
+        <label class="pct-field"><input id="setPct" inputmode="numeric" maxlength="3" placeholder="0" autocomplete="off" aria-label="Put aside by default, percent" /><span>%</span></label>
+        <div class="icons"><button class="muted" id="settingsClose" aria-label="Back"><svg class="ic"><use href="#i-exit" /></svg></button></div>
+      </div>
+    </dialog>
+
+    <!-- yes / no -->
+    <dialog id="askDialog" class="page">
+      <div class="ask">
+        <div class="ask-text" id="askText"></div>
+        <div class="icons">
+          <button class="danger" id="askYes" aria-label="Yes"><svg class="ic"><use href="#i-up" /></svg></button>
+          <button class="muted" id="askNo" aria-label="No"><svg class="ic"><use href="#i-down" /></svg></button>
+        </div>
+      </div>
+    </dialog>
+
+    <script src="cloud.js?v=9"></script>
+    <script src="app.js?v=11"></script>
+  </body>
+</html>

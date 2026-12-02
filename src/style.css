@@ -1,0 +1,380 @@
+/* expend: all the styles. the look follows the stats app: iA Writer Mono, bold, quiet colours, icons over words.
+   the colours come from :root variables that the inline script in index.html sets from your theme */
+@font-face {
+  font-family: "iA Writer Mono";
+  src: url("fonts/ia-writer-mono-latin-400-normal.ttf") format("truetype");
+  font-weight: 400;
+}
+@font-face {
+  font-family: "iA Writer Mono";
+  src: url("fonts/ia-writer-mono-latin-700-normal.ttf") format("truetype");
+  font-weight: 700;
+}
+@font-face {
+  font-family: "iA Writer Mono";
+  src: url("fonts/ia-writer-mono-latin-400-italic.ttf") format("truetype");
+  font-weight: 400;
+  font-style: italic;
+}
+:root {
+  color-scheme: dark;
+  --bg: #141414;
+  --fg: #ece7df;
+  --muted: #8a857d;
+  --card: #1f1f1f;
+  --line: #333;
+  --danger: #e0644f;
+  --hi: #e0644f; /* a day above the month's average */
+  --lo: #6fae7c; /* a day at or below it */
+  --font: "iA Writer Mono", "Courier New", monospace;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--bg); color: var(--fg); }
+body {
+  font-family: var(--font);
+  font-weight: bold;
+  min-height: 100dvh;
+  padding: calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 24px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+[hidden] { display: none !important; }
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:focus:not(:focus-visible) { outline: none; }
+button:disabled { opacity: 0.25; cursor: default; }
+input { font: inherit; color: inherit; }
+.muted { color: var(--muted); }
+.danger { color: var(--danger); }
+.small { font-size: 0.75rem; font-weight: normal; }
+.ic { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.msg { min-height: 1.2em; font-size: 0.85rem; font-weight: normal; color: var(--muted); text-align: center; overflow-wrap: anywhere; }
+.msg.bad, .form .msg:not(.muted):not(:empty) { color: var(--danger); }
+.msg.center { margin: auto; }
+.link { font-size: 0.85rem; text-decoration: underline; text-underline-offset: 3px; }
+.none { padding: 10px 0; font-size: 0.85rem; font-weight: normal; text-align: center; }
+.label { font-size: 0.75rem; font-weight: normal; color: var(--muted); }
+
+/* a row of symbols (save · delete · back) */
+.icons { display: flex; justify-content: center; gap: 28px; }
+.icons button { width: 52px; height: 52px; display: grid; place-items: center; }
+
+/* ── login ── */
+.login-screen { width: min(100%, 280px); display: flex; flex-direction: column; align-items: center; gap: 28px; }
+.wordmark { margin: 0; font-size: 2.6rem; line-height: 1; font-weight: bold; letter-spacing: -0.02em; }
+.wm-minus { color: var(--danger); margin-right: 0.08em; }
+.login { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+/* each field shows its icon in the middle while empty (placeholder=" " lets the CSS tell) */
+.field { position: relative; width: 100%; display: block; }
+.field input {
+  width: 100%;
+  padding: 12px 8px;
+  font-size: 1rem;
+  text-align: center;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+}
+.field .ph { position: absolute; inset: 0; display: flex; justify-content: center; align-items: center; gap: 6px; color: var(--muted); pointer-events: none; transition: opacity 0.15s; }
+.field .ph .ic { width: 22px; height: 22px; }
+.field input:not(:placeholder-shown) + .ph, .field input:focus + .ph { opacity: 0; }
+
+/* ── no months yet ── */
+.first { display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; }
+.first p { margin: 0; font-size: 0.9rem; font-weight: normal; }
+.big-btn { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 12px; }
+.big-btn .ic { width: 52px; height: 52px; stroke-width: 2; }
+
+/* ── the app: two full-screen pages side by side; swipe (or the dots / arrow keys) to move between them ── */
+body.app { padding: 0; overflow: hidden; }
+.pages {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.pages::-webkit-scrollbar { display: none; }
+.pg {
+  flex: 0 0 100%;
+  height: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(env(safe-area-inset-top) + 64px) 16px calc(env(safe-area-inset-bottom) + 64px);
+}
+.pg-in { width: min(100%, 420px); margin: auto 0; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.corner { position: fixed; top: calc(env(safe-area-inset-top) + 14px); left: 50%; margin-left: -20px; width: 40px; height: 40px; display: grid; place-items: center; color: var(--muted); z-index: 2; }
+.dots { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 16px); transform: translateX(-50%); display: flex; gap: 2px; z-index: 2; }
+.dots button { width: 28px; height: 28px; display: grid; place-items: center; }
+.dots button::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--line); transition: background 0.2s; }
+.dots button.on::after { background: var(--fg); }
+
+/* the month (12/26): on page 1, tap it for the days */
+.month-btn { font-size: 1.1rem; padding: 8px 14px; color: var(--muted); font-variant-numeric: tabular-nums; letter-spacing: 0.06em; }
+button.month-btn:hover { color: var(--fg); }
+
+/* page 1: the big number (spent; tap it to add a spending), and a third of its size under it (left to spend).
+   --big is set from JS so the number always fits the screen */
+.hero { gap: 4px; --big: 96px; }
+.spent { font-size: var(--big); line-height: 1.05; font-variant-numeric: tabular-nums; white-space: nowrap; letter-spacing: -0.03em; padding: 4px 0; }
+.spent:active { opacity: 0.6; }
+.left { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: calc(var(--big) / 3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.left.zero #left { color: var(--danger); }
+
+/* numbers you can tap and change in place */
+.editable { cursor: text; }
+input.inline {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  text-align: center;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  margin: 0;
+  outline: none;
+  max-width: 90vw;
+  font-size: max(16px, 1em); /* 16px+ stops iOS zooming in */
+}
+
+/* page 2: the pie, its legend, salary and savings */
+.side { gap: 22px; }
+.pie-wrap { position: relative; width: min(64vw, 240px); aspect-ratio: 1; }
+.pie-wrap svg { width: 100%; height: 100%; display: block; transform: rotate(-90deg); }
+.pie-wrap circle { fill: none; stroke-width: 34; cursor: pointer; transition: opacity 0.2s, stroke-width 0.2s; }
+.pie-wrap circle.track { stroke: var(--card); cursor: default; }
+.pie-wrap.picked circle:not(.on):not(.track) { opacity: 0.3; }
+.pie-wrap circle.on { stroke-width: 40; }
+.pie-mid { position: absolute; inset: 24%; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-variant-numeric: tabular-nums; font-size: 1rem; overflow: hidden; }
+.pie-mid .label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#legend { width: 100%; display: flex; flex-direction: column; }
+.lg-row { display: grid; grid-template-columns: 12px 1fr auto auto; align-items: center; gap: 10px; padding: 8px 4px; text-align: left; font-variant-numeric: tabular-nums; border-bottom: 1px solid var(--card); }
+.lg-row i { width: 12px; height: 12px; border-radius: 2px; }
+.lg-row .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lg-row .pct { font-size: 0.75rem; font-weight: normal; color: var(--muted); }
+.lg-row.on .nm { text-decoration: underline; text-underline-offset: 3px; }
+.lg-row.other .nm { color: var(--muted); font-weight: normal; font-style: italic; }
+.side .sub { display: flex; justify-content: center; gap: 40px; font-variant-numeric: tabular-nums; }
+.side .sub .editable { padding: 2px 0; }
+.pair { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 1.15rem; }
+.pair .danger { color: var(--danger); }
+.side .big-btn .ic { width: 36px; height: 36px; }
+.side .big-btn span { font-size: 0.8rem; font-weight: normal; color: var(--muted); }
+
+/* the days of a month (a page of its own): each day, a bar (green at or below the month's daily average, red above),
+   what was spent, and that day's spendings under it */
+.days-pg { display: flex; flex-direction: column; gap: 10px; }
+dialog.page > .days-pg { width: min(100%, 420px); }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.top .nav { width: 40px; height: 40px; display: grid; place-items: center; color: var(--muted); }
+.top .range { flex: 1; font-size: 1.1rem; letter-spacing: 0.06em; font-variant-numeric: tabular-nums; }
+#dyList { display: flex; flex-direction: column; margin: 8px 0 4px; text-align: left; }
+.day { display: grid; grid-template-columns: 4.5em 1fr; align-items: baseline; gap: 10px; border-bottom: 1px solid var(--card); padding: 8px 0; }
+.day .dn { font-size: 0.8rem; font-weight: normal; color: var(--muted); white-space: nowrap; }
+.day.today .dn { color: var(--fg); font-weight: bold; }
+.day-list { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.day .dv { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.day.zero .dv { color: var(--muted); font-weight: normal; }
+/* a spending: name and amount on one line, details (grey, one line, cut short if long) under the name */
+.ex { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: baseline; text-align: left; font-size: 0.9rem; font-weight: normal; font-variant-numeric: tabular-nums; }
+.ex-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ex-val { white-space: nowrap; }
+.ex-meta { grid-column: 1 / -1; margin-top: 1px; font-size: 0.72rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ex:hover .ex-name { text-decoration: underline; text-underline-offset: 3px; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 60px);
+  transform: translate(-50%, 10px);
+  max-width: min(90vw, 360px);
+  padding: 8px 14px;
+  background: var(--fg);
+  color: var(--bg);
+  font-size: 0.85rem;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s;
+  z-index: 10;
+}
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+.toast.bad { background: var(--danger); color: #fff; }
+
+/* ── full-page dialogs ── */
+dialog {
+  border: 0;
+  border-radius: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: inherit;
+  padding: 0;
+}
+dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
+dialog.page {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: calc(env(safe-area-inset-top) + 24px) 16px calc(env(safe-area-inset-bottom) + 24px);
+  text-align: center;
+}
+dialog.page[open] { display: flex; flex-direction: column; align-items: center; overflow-y: auto; }
+dialog.page > * { width: min(100%, 320px); margin: auto 0; } /* centred, still scrolls on short screens */
+.form { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
+.title { font-size: 0.8rem; font-weight: normal; color: var(--muted); margin-top: 6px; }
+.bigbox {
+  width: 100%;
+  font-size: 1.5rem; /* 16px+ also stops iOS zooming in on focus */
+  font-weight: bold;
+  padding: 10px 0;
+  text-align: center;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  caret-color: var(--fg);
+}
+.bigbox::placeholder { color: var(--muted); opacity: 0.5; }
+.bigbox.value { font-size: 2.6rem; font-variant-numeric: tabular-nums; }
+.datebox {
+  width: 100%;
+  font-size: 1rem;
+  font-weight: bold;
+  padding: 10px 0;
+  text-align: center;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  min-height: 44px;
+}
+.row-field { display: flex; flex-direction: column; align-items: stretch; gap: 2px; }
+
+/* category chips (and the theme / currency choices) */
+.chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.chip { padding: 7px 12px; border: 1px solid var(--line); font-size: 0.85rem; color: var(--muted); display: inline-flex; align-items: center; gap: 8px; }
+.chip.on { color: var(--bg); background: var(--fg); border-color: var(--fg); }
+.chip.add { padding: 5px 8px; }
+.chip.add .ic { width: 18px; height: 18px; }
+.chip.swatch i { width: 14px; height: 14px; border: 1px solid; display: inline-block; }
+.newcat { display: flex; align-items: center; gap: 8px; }
+.newcat input { flex: 1; min-width: 0; padding: 8px 4px; font-size: 1rem; text-align: center; background: transparent; border: 0; border-radius: 0; outline: none; }
+.newcat button { width: 44px; height: 44px; display: grid; place-items: center; }
+
+/* categories page: each name is its own text box (edit it to rename) */
+.cat-edit { display: flex; flex-direction: column; gap: 2px; }
+.cat-line { display: flex; align-items: center; gap: 10px; }
+.cat-line input { flex: 1; min-width: 0; padding: 8px 4px; font-size: 1rem; font-weight: bold; background: transparent; border: 0; border-radius: 0; outline: none; }
+.cat-line button { width: 40px; height: 40px; display: grid; place-items: center; }
+.cat-line .ic { width: 20px; height: 20px; }
+
+/* the menu: what was on screen fades back, the icons drop down from the top one after another */
+.pages, #firstScreen, #dots, #menuBtn { transition: opacity 0.25s ease, filter 0.25s ease; }
+body.menu-open .pages, body.menu-open #firstScreen, body.menu-open #dots { opacity: 0.08; filter: blur(3px); }
+body.menu-open #menuBtn { opacity: 0; }
+dialog.menu-dlg {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  background: transparent;
+  padding: calc(env(safe-area-inset-top) + 76px) 16px calc(env(safe-area-inset-bottom) + 24px);
+}
+dialog.menu-dlg::backdrop { background: transparent; }
+dialog.menu-dlg[open] { display: flex; flex-direction: column; align-items: center; }
+.menu { display: flex; flex-direction: column; align-items: center; gap: 22px; }
+.menu > button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 16px; }
+.menu > button .ic { width: 34px; height: 34px; }
+.menu > button span { font-size: 0.75rem; font-weight: normal; color: var(--muted); }
+.menu > button:hover span { color: var(--fg); }
+.menu-dlg .corner { animation: spin-in 0.3s ease both; }
+.menu-dlg[open] .menu > * { animation: drop 0.42s cubic-bezier(0.2, 0.9, 0.25, 1.15) both; animation-delay: calc(var(--i) * 60ms); }
+.menu-dlg.closing .menu > * { animation: lift 0.15s ease-in both; animation-delay: calc((4 - var(--i)) * 20ms); }
+.menu-dlg.closing .corner { animation: spin-out 0.2s ease-in both; }
+@keyframes drop { from { opacity: 0; transform: translateY(-48px); } to { opacity: 1; transform: none; } }
+@keyframes lift { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-24px); } }
+@keyframes spin-in { from { opacity: 0; transform: rotate(-90deg); } to { opacity: 1; transform: none; } }
+@keyframes spin-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: rotate(90deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .menu-dlg .menu > *, .menu-dlg .corner { animation: none !important; }
+}
+
+/* salaries: month, payday, amount */
+#salList { display: flex; flex-direction: column; }
+.sal-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 2px; border-bottom: 1px solid var(--card); text-align: left; font-variant-numeric: tabular-nums; }
+.sal-d { font-weight: normal; color: var(--muted); }
+/* one salary: an icon and a value per line (salary, put aside, to spend) */
+.sal-view { gap: 18px; }
+.sv-grid { display: grid; grid-template-columns: 32px auto; justify-content: center; align-items: center; gap: 14px 18px; font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.sv-row { display: contents; }
+.sv-row > span { justify-self: end; }
+.sv-row .ic, .sv-row .cur { justify-self: center; }
+.sv-row .ic { width: 28px; height: 28px; }
+/* the currency symbol, standing in for an icon */
+.cur { display: inline-grid; place-items: center; width: 26px; font-size: 26px; line-height: 1; font-weight: bold; }
+.split-line .cur { width: 18px; font-size: 17px; }
+.sal-row:hover .sal-v { text-decoration: underline; text-underline-offset: 3px; }
+
+/* yes / no */
+.ask-text { padding: 14px 8px 18px; font-size: 0.95rem; font-weight: normal; color: var(--muted); line-height: 1.5; }
+.ask-text b { color: var(--fg); }
+.ask-head { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-bottom: 10px; color: var(--fg); }
+.ask-head .ic { width: 30px; height: 30px; }
+
+/* adding a salary: wallet (the salary) → piggy bank (% saved) → calendar (month and day) */
+.salary { gap: 18px; }
+/* one step at a time: its icon, then its value, centred. fades out, the next fades in */
+.step { display: flex; flex-direction: column; align-items: stretch; gap: 18px; animation: step-in 0.22s ease both; transition: opacity 0.16s ease; }
+.step.out { opacity: 0; }
+.step-ic { width: 44px; height: 44px; stroke-width: 2; align-self: center; }
+@keyframes step-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .step { animation: none; transition: none; } }
+/* the %: same size as the salary, the number in the middle (an invisible % on the left balances the one on the right) */
+.pct-big { display: flex; justify-content: center; align-items: baseline; font-size: 2.6rem; font-weight: bold; font-variant-numeric: tabular-nums; padding: 10px 0; }
+.pct-big input { width: 1ch; font-size: inherit; font-weight: bold; text-align: center; background: transparent; border: 0; border-radius: 0; outline: none; padding: 0; caret-color: var(--fg); }
+.pct-big input::placeholder { color: var(--muted); opacity: 0.5; }
+.pct-big span { color: var(--muted); }
+.pct-big .ghost { visibility: hidden; }
+/* the amounts under the %: hung below the step, so they don't push the icon and number off centre */
+.step[data-step="1"] { position: relative; }
+.split-line { position: absolute; top: 100%; left: 0; right: 0; margin-top: 2px; display: flex; justify-content: center; gap: 24px; font-size: 0.9rem; font-weight: normal; color: var(--muted); font-variant-numeric: tabular-nums; }
+.split-line span { display: inline-flex; align-items: center; gap: 6px; }
+.split-line .ic { width: 18px; height: 18px; }
+.mcal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.mcal button { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-size: 1rem; font-variant-numeric: tabular-nums; border: 1px solid transparent; }
+.mcal button.before { color: var(--muted); font-weight: normal; }
+.mcal button.first .dn { text-decoration: underline; text-underline-offset: 3px; }
+.mcal button.today { border-color: var(--line); }
+.mcal button.on { background: var(--fg); color: var(--bg); font-weight: bold; }
+.mcal button:disabled { opacity: 0.2; }
+.pct-field { display: flex; justify-content: center; align-items: baseline; gap: 4px; font-size: 1.5rem; }
+.pct-field input { width: 3.2ch; font-size: 1.5rem; font-weight: bold; text-align: right; background: transparent; border: 0; border-radius: 0; outline: none; }
+.pct-field span { color: var(--muted); }
+
+/* a spending's day, or its first ↔ last day */
+.dates { display: flex; align-items: center; gap: 6px; }
+.dates .datebox { flex: 1; min-width: 0; }
+.range-btn { flex: none; width: 40px; height: 44px; display: grid; place-items: center; color: var(--muted); }
+.range-btn.on { color: var(--fg); }
+.range-btn .ic { width: 22px; height: 22px; }
