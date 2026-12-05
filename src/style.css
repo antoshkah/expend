@@ -1,20 +1,18 @@
-/* expend: all the styles. the look follows the stats app: iA Writer Mono, bold, quiet colours, icons over words.
+/* expend: all the styles. the look follows the stats app: Inter, bold, quiet colours, icons over words.
    the colours come from :root variables that the inline script in index.html sets from your theme */
 @font-face {
-  font-family: "iA Writer Mono";
-  src: url("fonts/ia-writer-mono-latin-400-normal.ttf") format("truetype");
-  font-weight: 400;
+  font-family: "Inter Variable";
+  src: url("fonts/inter-latin-wght-normal.woff2") format("woff2-variations");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
 }
 @font-face {
-  font-family: "iA Writer Mono";
-  src: url("fonts/ia-writer-mono-latin-700-normal.ttf") format("truetype");
-  font-weight: 700;
-}
-@font-face {
-  font-family: "iA Writer Mono";
-  src: url("fonts/ia-writer-mono-latin-400-italic.ttf") format("truetype");
-  font-weight: 400;
+  font-family: "Inter Variable";
+  src: url("fonts/inter-latin-wght-italic.woff2") format("woff2-variations");
+  font-weight: 100 900;
   font-style: italic;
+  font-display: swap;
 }
 :root {
   color-scheme: dark;
@@ -26,7 +24,7 @@
   --danger: #e0644f;
   --hi: #e0644f; /* a day above the month's average */
   --lo: #6fae7c; /* a day at or below it */
-  --font: "iA Writer Mono", "Courier New", monospace;
+  --font: "Inter Variable", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; background: var(--bg); color: var(--fg); }
@@ -371,7 +369,7 @@ dialog.menu-dlg[open] { display: flex; flex-direction: column; align-items: cent
 .mcal button.today { border-color: var(--line); }
 .mcal button.on { background: var(--fg); color: var(--bg); font-weight: bold; }
 .mcal button:disabled { opacity: 0.2; }
-.pct-field { display: flex; justify-content: center; align-items: baseline; gap: 4px; font-size: 1.5rem; }
+.pct-field { font-variant-numeric: tabular-nums; display: flex; justify-content: center; align-items: baseline; gap: 4px; font-size: 1.5rem; }
 .pct-field input { width: 3.2ch; font-size: 1.5rem; font-weight: bold; text-align: right; background: transparent; border: 0; border-radius: 0; outline: none; }
 .pct-field span { color: var(--muted); }
 

@@ -304,13 +304,19 @@ editable("savings", () => bal().savings, (v) => {
   setBalances(bal().toSpend, v);
   toast("savings changed.");
 });
-// the big number as big as fits: monospace, so each character is ~0.6 of the font size
+// the big number as big as fits: measured at 100px, then scaled to the room there is. (if it can't be measured yet,
+// guess each character at ~0.62 of the font size)
 function fitBig(chars) {
+  const hero = document.querySelector(".hero");
   const w = Math.min(window.innerWidth - 32, 420);
-  const size = Math.max(40, Math.min(112, w / (Math.max(chars, 4) * 0.62)));
-  document.querySelector(".hero").style.setProperty("--big", `${Math.floor(size)}px`);
+  hero.style.setProperty("--big", "100px");
+  const at100 = $("spentBtn").getBoundingClientRect().width;
+  const size = Math.max(40, Math.min(112, at100 ? (w * 100) / at100 : w / (Math.max(chars, 4) * 0.62)));
+  hero.style.setProperty("--big", `${Math.floor(size)}px`);
 }
 window.addEventListener("resize", () => data && data.periods.length && renderMain());
+// Inter swaps in once it has loaded, and its widths differ from the fallback's: fit again then
+document.fonts?.ready.then(() => data && data.periods.length && renderMain());
 
 // ── page 2: the pie ──
 // categorical hues in a fixed order, one per category (by when it was made), so a category keeps its colour from
@@ -816,7 +822,7 @@ const readPct = () => {
   const s = $("moPct").value.replace(",", ".").replace(/[^\d.]/g, "");
   return s === "" ? 0 : Number(s);
 };
-// the % box is as wide as its number (monospace: one ch a character), so the number stays in the middle
+// the % box is as wide as its number (tabular figures: each digit one ch wide), so the number stays in the middle
 const fitPct = () => ($("moPct").style.width = `${Math.max(1, ($("moPct").value || $("moPct").placeholder).length)}ch`);
 // under the %: what it puts aside, and what's left to spend
 function showSplit() {
